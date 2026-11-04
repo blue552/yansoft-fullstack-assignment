@@ -21,7 +21,7 @@ export class UpdateTaskDto {
 
     // Đề bài yêu cầu: nếu client cố tình truyền `status` vào PATCH /tasks/:id thì phải trả về lỗi 400
     @ValidateIf((o) => {
-        if ('status' in o) {
+        if (o.status !== undefined) {
             throw new BadRequestException('Cannot update status via this endpoint. Use PATCH /tasks/:id/status instead.');
         }
         return false;
