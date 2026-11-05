@@ -30,3 +30,60 @@ model Task {
 
   @@map("tasks")
 }
+enum EventStatus {
+  UPCOMING
+  ONGOING
+  FINISHED
+}
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+model User {
+  id          String       @id @default(uuid())
+  email       String       @unique 
+  bookings Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id        String      @id @default(uuid())
+  name      String
+  startTime DateTime
+  status    EventStatus
+  seats     Seat[]
+  bookings  Booking[]
+  @@map("events")
+}
+model Seat {
+  id          String    @id @default(uuid())
+  eventId     String
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seatNumber  String
+  price       Float
+  bookings    Booking[]
+  @@unique([eventId, seatNumber]) // Không trùng số ghế trong cùng 1 sự kiện
+  @@index([eventId])
+  @@map("seats")
+}
+model Booking {
+  id        String        @id @default(uuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event         @relation(fields: [eventId], references: [id])
+  seatId    String
+  seat      Seat          @relation(fields: [seatId], references: [id])
+  status    BookingStatus @default(PENDING)
+  expiresAt DateTime      // Tính bằng: Thời điểm tạo + HOLD_MINUTES
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  @@index([seatId, status])
+  @@index([userId])
+  @@index([eventId])
+  @@map("bookings")
+}
