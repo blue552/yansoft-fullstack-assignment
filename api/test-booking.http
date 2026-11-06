@@ -1,0 +1,55 @@
+@baseUrl = http://localhost:3000
+
+# Thay bằng eventId và seatId thực tế trong database của bạn
+@eventId = 7e33ed7c-3b0b-4e9d-9844-dadb417faf48
+@seatId = 012352f4-28ab-4032-bd58-3b54f19492af
+
+### 1. Xem danh sách ghế của sự kiện (AVAILABLE / HELD / SOLD)
+GET {{baseUrl}}/events/{{eventId}}/seats
+
+### 2. Test giữ chỗ KHÔNG có header x-user-id (Kỳ vọng: 401 Unauthorized)
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "seatId": "{{seatId}}"
+}
+
+### 3. Test giữ chỗ User 1 (u1) thành công (Kỳ vọng: 201 Created)
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+x-user-id: u1
+
+{
+  "seatId": "{{seatId}}"
+}
+
+### 4. Test giữ chỗ trùng: User 2 (u2) đặt cùng chiếc ghế đó (Kỳ vọng: 409 Conflict)
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+x-user-id: u2
+
+{
+  "seatId": "{{seatId}}"
+}
+# Thay bằng bookingId nhận được sau khi bấm giữ chỗ thành công ở test số 3
+@bookingId = 41e23f0f-b324-48ba-a7fe-df352348cc7d
+
+### 5. Xem danh sách vé của tôi (u1)
+GET {{baseUrl}}/bookings/me
+x-user-id: u1
+
+### 6. User khác (u2) cố tình xác nhận vé của u1 (Kỳ vọng: 403 Forbidden)
+POST {{baseUrl}}/bookings/{{bookingId}}/confirm
+x-user-id: u2
+
+### 7. User 1 xác nhận thanh toán vé của mình (Kỳ vọng: 200 OK, status -> CONFIRMED)
+POST {{baseUrl}}/bookings/{{bookingId}}/confirm
+x-user-id: u1
+
+### 8. Thử xác nhận lại lần nữa (Kỳ vọng: 400 Bad Request - Already confirmed)
+POST {{baseUrl}}/bookings/{{bookingId}}/confirm
+x-user-id: u1
+
+### 9. Kiểm tra lại danh sách ghế: Ghế đó bây giờ đã chuyển thành SOLD
+GET {{baseUrl}}/events/{{eventId}}/seats
